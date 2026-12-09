@@ -61,15 +61,43 @@
     });
   }
 
+  /* Layout of one stamp. item.levels (optional array) = stacked stamp: one big circle + several small badges.
+     Returns {w, parts:[{kind:'c'|'b', key, tf}]} in a 820-high cell (circle spans y 23-490). */
+  var BADGE_W = 260, BADGE_H = 335, BX = 560, BY0 = 20, CY0 = 23, CY1 = 490;
+  function layoutItem(it) {
+    var lv = it.levels && it.levels.length ? it.levels : [it.level];
+    var parts = [{ kind: 'c', key: circleKey(lv[0] === 'HG' ? 'HG' : 'AI'), tf: '' }];
+    var n = lv.length;
+    if (n === 1) {
+      parts.push({ kind: 'b', key: lv[0], tf: '' });
+      return { w: 820, parts: parts };
+    }
+    var cols = n, rows = 1;
+    var sc = 0.65;
+    var gapX = 28, bw = BADGE_W * sc, bh = BADGE_H * sc;
+    var gapY = 0;
+    var cw = cols * bw + (cols - 1) * gapX;
+    var w = BX + cw + 8;
+    lv.forEach(function (code, i) {
+      var col = i % cols, row = Math.floor(i / cols);
+      var x = BX + col * (bw + gapX), y = (CY0 + CY1) / 2 - bh / 2;
+      parts.push({ kind: 'b', key: code, tf: 'translate(' + (x - BX * sc).toFixed(1) + ' ' + (y - BY0 * sc).toFixed(1) + ') scale(' + sc + ')' });
+    });
+    return { w: Math.round(w), parts: parts };
+  }
+  function circleKey2(k) { return k === 'HG' ? 'circleNoAI' : 'circleAI'; }
+
   /* Build a standalone SVG for one or more stamps.
-     items: [{level:'CO', label:'Drafting'|null}]
+     items: [{level:'CO', levels:['AS','EN'] (optional, stacked), label:'Drafting'|null}]
      opt:   {color:'black', bg:'transparent'|'white'|'black', labels:bool, title:string} */
   function buildSVG(items, opt) {
     opt = opt || {};
     var color = COLORS[opt.color] || COLORS.black;
     var bg = opt.bg || 'transparent';
     var labels = !!opt.labels;
-    var W = 820, H = 470, GX = 110, LABEL_H = labels ? 120 : 0, ROW_GAP = labels ? 60 : 70;
+    var lay = items.map(layoutItem);
+    var W = Math.max.apply(null, lay.map(function (l) { return l.w; }));
+    var H = 470, GX = 110, LABEL_H = labels ? 120 : 0, ROW_GAP = labels ? 60 : 70;
     var n = items.length;
     var c = n <= 3 ? n : (n === 4 ? 2 : (n <= 6 ? 3 : 4));
     var rows = Math.ceil(n / c);
@@ -79,7 +107,8 @@
     var tw = cw + pad * 2, th = ch + pad * 2;
 
     var used = {};
-    items.forEach(function (it) { used['c:' + circleKey(it.level)] = 1; used['b:' + it.level] = 1; });
+    lay.forEach(function (l) { l.parts.forEach(function (pt) {
+      if (pt.kind === 'c') used['c:' + pt.key] = 1; else used['b:' + pt.key] = 1; }); });
     var defs = '';
     Object.keys(used).forEach(function (k) {
       var kind = k.charAt(0), v = k.slice(2);
@@ -93,11 +122,16 @@
     body += '<g fill="' + color + '" fill-rule="evenodd">';
     items.forEach(function (it, i) {
       var col = i % c, row = Math.floor(i / c);
-      var x = pad + col * (W + GX), y = pad + row * (H + LABEL_H + ROW_GAP);
-      body += '<g transform="translate(' + x + ' ' + (y - 20) + ')"><use xlink:href="#aai-' + circleKey(it.level) + '"/><use xlink:href="#aai-badge' + it.level + '"/></g>';
+      var x = pad + col * (W + GX) + (W - lay[i].w) / 2, y = pad + row * (H + LABEL_H + ROW_GAP);
+      body += '<g transform="translate(' + x + ' ' + (y - 20) + ')">';
+      lay[i].parts.forEach(function (pt) {
+        var href = pt.kind === 'c' ? '#aai-' + pt.key : '#aai-badge' + pt.key;
+        body += pt.tf ? '<g transform="' + pt.tf + '"><use xlink:href="' + href + '"/></g>' : '<use xlink:href="' + href + '"/>';
+      });
+      body += '</g>';
       if (labels && it.label) {
         var t = it.label.length > 26 ? it.label.slice(0, 25) + '…' : it.label;
-        body += '<text x="' + (x + W / 2) + '" y="' + (y + H + 82) + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="700">' + esc(t) + '</text>';
+        body += '<text x="' + (pad + col * (W + GX) + W / 2) + '" y="' + (y + H + 82) + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="700">' + esc(t) + '</text>';
       }
     });
     body += '</g>';
