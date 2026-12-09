@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Make your stamp · Acknowledge AI</title>
+<meta name="description" content="Answer a few questions to create your Acknowledge AI stamp and a ready-to-paste statement. Free and private; nothing leaves your browser.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Make your stamp · Acknowledge AI">
+<meta property="og:description" content="Answer a few questions to create your Acknowledge AI stamp and a ready-to-paste statement. Free and private; nothing leaves your browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/stamp-data.js" defer></script>
+<script src="assets/js/stamps.js" defer></script>
+<script src="assets/js/choose.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/img/logo-white.svg" alt="" width="80" height="42"><span>Acknowledge AI<sup>™</sup></span></a>
+    <nav class="site-nav" aria-label="Main"><ul><li><a href="choose.html" aria-current="page">Make a stamp</a></li><li><a href="framework.html">The framework</a></li><li><a href="educators.html">For educators</a></li><li><a href="about.html">About</a></li></ul></nav>
+  </div>
+</header>
+<main id="main">
+
+<div class="page-title"><div class="wrap">
+  <h1>Make your stamp</h1>
+  <p>Answer a few questions to create your Acknowledge AI stamp and statement. Everything stays in your browser.</p>
+</div></div>
+<div class="wrap" style="padding-top:1.5rem">
+<form id="chooser" novalidate>
+  <div class="panel">
+    <h2><span class="n" aria-hidden="true">1</span> What are you stamping?</h2>
+    <fieldset><legend class="sr-only">Type of work</legend>
+      <div class="chips"><label class="chip"><input type="radio" name="work" value="text" checked><span>Writing / document</span></label><label class="chip"><input type="radio" name="work" value="visual"><span>Image or art</span></label><label class="chip"><input type="radio" name="work" value="media"><span>Audio or video</span></label><label class="chip"><input type="radio" name="work" value="code"><span>Code or data</span></label><label class="chip"><input type="radio" name="work" value="other"><span>Something else</span></label></div>
+    </fieldset>
+    <p class="hint">This only changes the example stages offered in “By stage” mode.</p>
+  </div>
+
+  <div class="panel">
+    <h2><span class="n" aria-hidden="true">2</span> How do you want to describe AI use?</h2>
+    <fieldset><legend class="sr-only">Mode</legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="mode" value="simple" checked><span>Simple: one stamp for the whole work</span></label>
+        <label class="chip"><input type="radio" name="mode" value="stage"><span>By stage: a stamp for each part of my process</span></label>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="panel" id="simple-panel">
+    <h2><span class="n" aria-hidden="true">3</span> How involved was AI?</h2>
+    <fieldset><legend class="sr-only">Level of AI involvement</legend>
+      <p class="hint">Choose the one that fits best, from no AI at the top to all AI at the bottom.</p>
+      <div class="cards" id="level-cards"></div>
+    </fieldset>
+  </div>
+
+  <div class="panel" id="stage-panel" hidden>
+    <h2><span class="n" aria-hidden="true">3</span> How involved was AI at each stage?</h2>
+    <p class="hint">Set a level for each stage you want to include. Stages left as “Not included” will not appear on your stamp. If AI was not used at a stage, choose “Human Generated”.</p>
+    <ul class="stage-list" id="stage-list"></ul>
+    <div id="add-stage-form" style="margin-top:1rem" class="row" role="group" aria-label="Add a custom stage">
+      <div><label class="field" for="custom-stage">Add your own stage</label>
+      <input type="text" id="custom-stage" maxlength="60" placeholder="e.g. Literature search, Translation, Data cleaning"></div>
+      <div style="align-self:end"><button class="btn secondary" type="button" id="add-stage-btn">Add stage</button></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="n" aria-hidden="true">4</span> Add details <span class="muted" style="font-weight:400;font-size:1rem">(optional)</span></h2>
+    <div class="row">
+      <div><label class="field" for="tools">AI tools used</label>
+        <input type="text" id="tools" placeholder="e.g. ChatGPT, Claude, Copilot, Midjourney" autocomplete="off"></div>
+      <div><label class="field" for="date">Date</label>
+        <input type="date" id="date">
+        <div class="check" style="margin-top:.5rem"><input type="checkbox" id="use-date" checked><label for="use-date">Include the date</label></div></div>
+    </div>
+    <div style="margin-top:1rem"><label class="field" for="notes">Notes</label>
+      <textarea id="notes" placeholder="Anything else readers should know, e.g. how you checked or changed the AI output."></textarea></div>
+    <div class="check" style="margin-top:1rem"><input type="checkbox" id="credit" checked><label for="credit">Add a short credit line for Acknowledge AI to my statement (required if you share the stamps with others under CC BY 4.0)</label></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" type="submit" id="make" disabled aria-disabled="true">Make my stamp</button>
+    <button class="btn secondary" type="button" id="reset">Start over</button>
+    <span id="need" class="error" role="status">Choose a level to continue.</span>
+  </div>
+</form>
+
+<section id="results" class="results" style="margin-top:2rem" hidden aria-labelledby="results-title">
+  <header><h2 id="results-title">Your stamp</h2></header>
+  <div class="results-body">
+    <div class="preview-col">
+      <div id="preview" class="preview"></div>
+      <p id="preview-note" class="hint" style="margin-bottom:0"></p>
+      <div class="options">
+        <div><label class="field" for="opt-color">Stamp colour</label>
+          <select id="opt-color"><option value="black">Black</option><option value="white">White</option><option value="purple">Purple (#8c52ff)</option><option value="green">Green (#00bf63)</option></select></div>
+        <div><label class="field" for="opt-bg">Background</label>
+          <select id="opt-bg"><option value="transparent">Transparent</option><option value="white">White</option><option value="black">Black</option></select></div>
+        <div id="labels-wrap" class="check" hidden><input type="checkbox" id="opt-labels"><label for="opt-labels">Show the stage name under each stamp</label></div>
+        <div><label class="field" for="opt-size">PNG size</label>
+          <select id="opt-size"><option value="600">Small (600 px wide)</option><option value="1200" selected>Medium (1200 px wide)</option><option value="2400">Large (2400 px wide)</option></select></div>
+      </div>
+      <div id="color-warn" class="warn" role="alert" hidden></div>
+      <div class="actions">
+        <button class="btn" type="button" id="dl-png">Download PNG</button>
+        <button class="btn secondary" type="button" id="dl-svg">Download SVG</button>
+      </div>
+      <p class="hint">PNG works everywhere (Word, Google Docs, slides). SVG stays sharp at any size and is best for print and the web.</p>
+    </div>
+    <div class="out-col">
+      <div class="out-block">
+        <h3>Statement to paste next to your stamp <button class="btn small secondary" type="button" id="copy-text">Copy</button></h3>
+        <div class="tabs" id="fmt-tabs" role="group" aria-label="Statement format">
+          <button type="button" data-fmt="text" aria-pressed="true">Full statement</button>
+          <button type="button" data-fmt="short" aria-pressed="false">One line</button>
+          <button type="button" data-fmt="md" aria-pressed="false">Markdown</button>
+          <button type="button" data-fmt="html" aria-pressed="false">HTML</button>
+        </div>
+        <pre class="out prose" id="out-text" tabindex="0"></pre>
+        <p id="embed-note" class="hint" hidden>Markdown and HTML link to the stamp images hosted on this site, so they work once this site is published online.</p>
+      </div>
+      <div class="out-block">
+        <h3>Alt text for the image <button class="btn small secondary" type="button" id="copy-alt">Copy</button></h3>
+        <pre class="out prose" id="out-alt"></pre>
+        <p class="hint">Add this as the image’s alt text so screen-reader users get the same information.</p>
+      </div>
+      <div class="callout green"><strong>Placing your stamp:</strong> put it at the bottom of the work (a footer, last slide, or corner of an image) with the statement nearby.</div>
+    </div>
+  </div>
+</section>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <img src="assets/img/logo-white.svg" alt="Acknowledge AI logo" width="106" height="56">
+    <div>
+      <p><strong>Acknowledge AI™</strong>: a framework for the transparent use of artificial intelligence. Created by Kristin Moskalyk.</p>
+      <p>The Acknowledge AI framework and stamps are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 (CC BY 4.0)</a>. Acknowledge AI is a trademark of Kristin Moskalyk; the Creative Commons license does not grant trademark rights. <a href="about.html#license">License and trademark details</a>.</p>
+      <p>Privacy: everything you enter in the stamp maker stays in your browser. Nothing is uploaded or stored. · <a href="https://github.com/kristinmoskalyk/acknowledge-ai">Source on GitHub</a> · <a href="https://github.com/kristinmoskalyk/acknowledge-ai/issues">Give feedback</a></p>
+    </div>
+  </div>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
