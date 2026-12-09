@@ -16,7 +16,7 @@
   var state = {
     work: 'text',
     mode: 'simple',
-    level: null,
+    levels: [],           // simple mode: stacked contributions (or ['HG'])
     stages: [],           // {id, name, level, custom}
     tools: '',
     notes: '',
@@ -43,7 +43,7 @@
   function buildCards() {
     var box = $('#level-cards');
     box.innerHTML = A.LEVELS.map(function (l) {
-      return '<label class="card"><input type="radio" name="level" value="' + l.code + '">' +
+      return '<label class="card"><input type="checkbox" name="level" value="' + l.code + '">' +
         '<span data-stamp="' + l.code + '"></span>' +
         '<span><strong>' + l.name + '<span class="code">' + l.code + '</span></strong>' +
         '<span class="plain">' + A.esc(l.plain) + '</span>' +
@@ -82,7 +82,7 @@
 
   /* ---------- derived data ---------- */
   function items() {
-    if (state.mode === 'simple') return state.level ? [{ level: state.level, label: null }] : [];
+    if (state.mode === 'simple') return state.levels.length ? [{ level: state.levels[0], levels: state.levels.slice(), label: null }] : [];
     return state.stages.filter(function (s) { return s.level; }).map(function (s) { return { level: s.level, label: s.name }; });
   }
   function valid() { return items().length > 0; }
@@ -93,8 +93,9 @@
 
   function altText(its) {
     if (state.mode === 'simple') {
-      var l = A.BY[its[0].level];
-      return 'Acknowledge AI stamp: ' + l.name + ' (' + l.code + '). ' + l.def;
+      var ls = its[0].levels;
+      if (ls.length === 1 && ls[0] === 'HG') return 'Acknowledge AI stamp: ' + A.BY.HG.name + ' (HG). ' + A.BY.HG.def;
+      return 'Acknowledge AI stamp: AI was used. Contributions: ' + ls.map(function (c) { return A.BY[c].name + ' (' + c + ')'; }).join(', ') + '.';
     }
     return 'Acknowledge AI stamps by stage: ' + its.map(function (i) { var l = A.BY[i.level]; return i.label + ', ' + l.name + ' (' + l.code + ')'; }).join('; ') + '.';
   }
@@ -104,8 +105,14 @@
   function fullText(its) {
     var out = [];
     if (state.mode === 'simple') {
-      var l = A.BY[its[0].level];
-      out.push('AI acknowledgement: ' + l.name + ' (' + l.code + '). ' + l.def);
+      var ls = its[0].levels;
+      if (ls.length === 1) {
+        var l = A.BY[ls[0]];
+        out.push('AI acknowledgement: ' + l.name + ' (' + l.code + '). ' + l.def);
+      } else {
+        out.push('AI acknowledgement: AI was used in this work in the following ways:');
+        ls.forEach(function (c) { var l = A.BY[c]; out.push('- ' + l.name + ' (' + l.code + '): ' + l.def); });
+      }
     } else {
       out.push('AI acknowledgement, by stage of the work:');
       its.forEach(function (i) { var l = A.BY[i.level]; out.push('- ' + i.label + ': ' + l.name + ' (' + l.code + '). ' + l.def); });
@@ -119,7 +126,7 @@
 
   function shortText(its) {
     var s;
-    if (state.mode === 'simple') { var l = A.BY[its[0].level]; s = 'AI use: ' + l.name + ' (' + l.code + ')'; }
+    if (state.mode === 'simple') { s = 'AI use: ' + its[0].levels.map(function (c) { return A.BY[c].name + ' (' + c + ')'; }).join(', '); }
     else s = 'AI use by stage: ' + its.map(function (i) { return i.label + ' (' + i.level + ')'; }).join('; ');
     if (state.tools.trim() && anyAI(its)) s += '. Tools: ' + state.tools.trim();
     if (state.useDate && state.date) s += '. ' + prettyDate(state.date);
@@ -128,12 +135,15 @@
 
   function stampURL(code) { return new URL('assets/stamps/' + A.BY[code].slug + '-' + state.out.color + '.svg', location.href).href; }
 
+  function stackedFile() { return filename('svg'); }
   function markdownText(its) {
+    if (state.mode === 'simple') return '![' + altText(its).replace(/[\[\]]/g, '') + '](' + stackedFile() + ')\n\n' + fullText(its);
     var imgs = its.map(function (i) { var l = A.BY[i.level]; return '![' + (i.label ? i.label + ': ' : '') + l.name + ' (' + l.code + ')](' + stampURL(i.level) + ')'; }).join(' ');
     return imgs + '\n\n' + fullText(its).replace(/\n- /g, '\n- ');
   }
 
   function htmlText(its) {
+    if (state.mode === 'simple') return '<p class="ai-acknowledgement">\n  <img src="' + stackedFile() + '" alt="' + A.esc(altText(its)) + '" width="240"><br>\n  ' + A.esc(shortText(its)) + ' <a href="' + siteURL() + '">Acknowledge AI</a> (CC BY 4.0)\n</p>';
     var imgs = its.map(function (i) {
       var l = A.BY[i.level];
       return '  <img src="' + stampURL(i.level) + '" alt="' + A.esc((i.label ? i.label + ': ' : '') + 'Acknowledge AI ' + l.name + ' (' + l.code + ')') + '" width="120">';
@@ -151,6 +161,11 @@
     $('#make').disabled = !valid();
     $('#make').setAttribute('aria-disabled', String(!valid()));
     $('#need').hidden = valid();
+    var lp = $('#live-preview');
+    if (lp) {
+      lp.hidden = !(state.mode === 'simple' && state.levels.length);
+      if (!lp.hidden) lp.querySelector('.live-stamp').innerHTML = A.buildSVG(its, { color: 'black', bg: 'transparent' });
+    }
     if (!state.submitted) return;
     var res = $('#results');
     if (!valid()) { res.hidden = true; return; }
@@ -164,7 +179,7 @@
     if (state.out.bg === 'white') pv.style.background = '#fff';
     if (state.out.bg === 'black') pv.style.background = '#000';
     $('#preview-note').textContent = (state.out.bg === 'transparent' ? 'The checkerboard shows where the background is transparent. ' : '') +
-      its.length + (its.length === 1 ? ' stamp' : ' stamps') + '.';
+      (state.mode === 'simple' ? (its[0].levels.length > 1 ? 'One stamp with ' + its[0].levels.length + ' contributions.' : 'One stamp.') : its.length + (its.length === 1 ? ' stamp.' : ' stamps.'));
 
     var warn = $('#color-warn');
     var clash = (state.out.color === 'white' && state.out.bg === 'white') || (state.out.color === 'black' && state.out.bg === 'black');
@@ -184,6 +199,9 @@
     $$('#fmt-tabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.fmt === state.fmt)); });
     $('#out-alt').textContent = altText(its);
     $('#embed-note').hidden = state.fmt !== 'html' && state.fmt !== 'md';
+    $('#embed-note').textContent = state.mode === 'simple'
+      ? 'Download the stamp (SVG) first and keep it in the same folder as this file, or change the image address to wherever you save it.'
+      : 'Markdown and HTML link to the stamp images hosted on this site, so they work once this site is published online.';
   }
 
   /* ---------- helpers: copy / download ---------- */
@@ -207,7 +225,7 @@
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
-  function filename(ext) { return 'acknowledge-ai-' + (state.mode === 'simple' ? A.BY[state.level].slug : 'stamps') + '.' + ext; }
+  function filename(ext) { return 'acknowledge-ai-' + (state.mode === 'simple' ? 'stamp-' + state.levels.join('-').toLowerCase() : 'stamps') + '.' + ext; }
 
   function downloadSVG() {
     var its = items(); if (!its.length) return;
@@ -249,7 +267,16 @@
       });
     });
     $('#level-cards').addEventListener('change', function (e) {
-      if (e.target.name === 'level') { state.level = e.target.value; render(); }
+      if (e.target.name !== 'level') return;
+      var v = e.target.value;
+      if (e.target.checked) {
+        if (v === 'HG') state.levels = ['HG'];
+        else state.levels = state.levels.filter(function (c) { return c !== 'HG'; }).concat(v);
+      } else state.levels = state.levels.filter(function (c) { return c !== v; });
+      var order = A.LEVELS.map(function (l) { return l.code; });
+      state.levels.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+      $$('#level-cards input').forEach(function (i) { i.checked = state.levels.indexOf(i.value) > -1; });
+      render();
     });
     $('#stage-list').addEventListener('change', function (e) {
       var li = e.target.closest('.stage'); if (!li) return;
