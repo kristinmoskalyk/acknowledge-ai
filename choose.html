@@ -43,18 +43,19 @@
     <h2><span class="n" aria-hidden="true">2</span> How do you want to describe AI use?</h2>
     <fieldset><legend class="sr-only">Mode</legend>
       <div class="chips">
-        <label class="chip"><input type="radio" name="mode" value="simple" checked><span>Simple: one stamp for the whole work</span></label>
+        <label class="chip"><input type="radio" name="mode" value="simple" checked><span>Simple: one stamp, with a badge for each way AI helped</span></label>
         <label class="chip"><input type="radio" name="mode" value="stage"><span>By stage: a stamp for each part of my process</span></label>
       </div>
     </fieldset>
   </div>
 
   <div class="panel" id="simple-panel">
-    <h2><span class="n" aria-hidden="true">3</span> How involved was AI?</h2>
-    <fieldset><legend class="sr-only">Level of AI involvement</legend>
-      <p class="hint">Choose the one that fits best, from no AI at the top to all AI at the bottom.</p>
+    <h2><span class="n" aria-hidden="true">3</span> How was AI involved?</h2>
+    <fieldset><legend class="sr-only">Ways AI was involved. Select all that apply.</legend>
+      <p class="hint"><strong>Select all that apply.</strong> Your stamp will show one large AI symbol with a small badge for each way AI contributed. If you made the work entirely yourself, choose “Human Generated” on its own.</p>
       <div class="cards" id="level-cards"></div>
     </fieldset>
+    <div id="live-preview" class="live" hidden><strong>Your stamp so far</strong><div class="live-stamp" aria-hidden="true"></div></div>
   </div>
 
   <div class="panel" id="stage-panel" hidden>
